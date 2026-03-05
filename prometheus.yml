@@ -1,0 +1,63 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'production'
+    region: 'aws-us-east-1'
+
+# Alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - localhost:9093
+
+# Load rules once and periodically evaluate them
+rule_files:
+  - "alert_rules.yml"
+
+# Scrape configurations
+scrape_configs:
+  # Prometheus self-monitoring
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Spring Boot Microservices
+  - job_name: 'spring-boot-apps'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets:
+          - '<APPLICATION_EC2_IP>:8081'  # Service A
+          - '<APPLICATION_EC2_IP>:8082'  # Service B
+          - '<APPLICATION_EC2_IP>:8083'  # Service C
+        labels:
+          environment: 'production'
+          app_type: 'microservice'
+
+  # Node Exporter for infrastructure metrics
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets:
+          - '<APPLICATION_EC2_IP>:9100'
+        labels:
+          instance: 'application-server'
+      - targets:
+          - 'localhost:9100'
+        labels:
+          instance: 'monitoring-server'
+
+  # Loki metrics
+  - job_name: 'loki'
+    static_configs:
+      - targets: ['localhost:3100']
+
+  # Tempo metrics
+  - job_name: 'tempo'
+    static_configs:
+      - targets: ['localhost:3200']
+
+  # Alertmanager metrics
+  - job_name: 'alertmanager'
+    static_configs:
+      - targets: ['localhost:9093']

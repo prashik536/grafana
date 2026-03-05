@@ -1,0 +1,98 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://<MONITORING_EC2_IP>:3100/loki/api/v1/push
+
+scrape_configs:
+  # Spring Boot Application Logs
+  - job_name: spring-boot-logs
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: spring-boot-apps
+          environment: production
+          __path__: /data/*-service.log
+
+    pipeline_stages:
+      # Parse JSON logs if using JSON format
+      - json:
+          expressions:
+            timestamp: timestamp
+            level: level
+            logger: logger
+            message: message
+            thread: thread
+            trace_id: traceId
+            span_id: spanId
+
+      # Extract labels
+      - labels:
+          level:
+          logger:
+          trace_id:
+          span_id:
+
+      # Parse timestamp
+      - timestamp:
+          source: timestamp
+          format: RFC3339
+
+      # Add output
+      - output:
+          source: message
+
+  # System logs
+  - job_name: system-logs
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: syslog
+          __path__: /var/log/syslog
+
+  # Application-specific service logs
+  - job_name: frontend-logs
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: frontend-service
+          service: frontend
+          environment: production
+          __path__: /data/frontend-service.log
+
+  - job_name: service-a-logs
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: service-a
+          service: service-a
+          environment: production
+          __path__: /data/service-a.log
+
+  - job_name: service-b-logs
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: service-b
+          service: service-b
+          environment: production
+          __path__: /data/service-b.log
+
+  - job_name: service-c-logs
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: service-c
+          service: service-c
+          environment: production
+          __path__: /data/service-c.log
